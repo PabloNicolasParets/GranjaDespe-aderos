@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle, ArrowDownToLine, ArrowDownRight, ArrowUpRight, Beef,
   CalendarDays, Check, ChevronDown, ClipboardList, Egg,
-  LayoutDashboard, Leaf, Menu, Plus, Search, Wheat, X,
+  LayoutDashboard, Leaf, Menu, Plus, Search, Sparkles, Wheat, X,
 } from "lucide-react";
+import AiAssistant from "./AiAssistant.jsx";
 
 const today = () => {
   const now = new Date();
@@ -113,7 +114,7 @@ function App() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `Granja_Oberlin_${today()}.xlsx`;
+      link.download = `Granja_Moviendo_Montañas_${today()}.xlsx`;
       link.click();
       URL.revokeObjectURL(url);
       flash("Planilla Excel exportada con los datos actuales.");
@@ -139,7 +140,7 @@ function App() {
       <aside className={`sidebar ${mobileMenu ? "sidebar-open" : ""}`}>
         <div className="brand">
           <div className="brand-mark"><Leaf size={21} strokeWidth={2.2} /></div>
-          <div><strong>oberlin</strong><span>GESTIÓN RURAL</span></div>
+          <div><strong>Moviendo Montañas</strong><span>GESTIÓN RURAL</span></div>
           <button className="icon-button mobile-close" onClick={() => setMobileMenu(false)} aria-label="Cerrar menú"><X size={18} /></button>
         </div>
         <div className="farm-tag"><span className="online-dot" /> DESPEÑADEROS · CÓRDOBA</div>
@@ -148,17 +149,18 @@ function App() {
           <NavItem active={page === "dashboard"} icon={<LayoutDashboard size={18} />} onClick={() => navigate("dashboard")}>Tablero</NavItem>
           <NavItem active={page === "animals"} icon={<Beef size={18} />} onClick={() => navigate("animals")}>Animales <span className="nav-count">{dashboard?.active_animals ?? "—"}</span></NavItem>
           <NavItem active={page === "foods"} icon={<Wheat size={18} />} onClick={() => navigate("foods")}>Alimentos</NavItem>
+          <NavItem active={page === "ai"} icon={<Sparkles size={18} />} onClick={() => navigate("ai")}>Asistente IA</NavItem>
         </nav>
         <div className="sidebar-bottom">
           <div className="season-card"><div className="season-icon"><CalendarDays size={17} /></div><div><b>Registro activo</b><span>Temporada 2026</span></div></div>
-          <div className="user-card"><div className="avatar">GO</div><div><b>Granja Oberlin</b><span>Administrador</span></div><ChevronDown size={16} className="user-chevron" /></div>
+          <div className="user-card"><div className="avatar">MM</div><div><b>Granja Moviendo Montañas</b><span>Administrador</span></div><ChevronDown size={16} className="user-chevron" /></div>
         </div>
       </aside>
 
       <main className="main-area">
         <header className="topbar">
           <button className="icon-button mobile-menu" onClick={() => setMobileMenu(true)} aria-label="Abrir menú"><Menu size={20} /></button>
-          <div className="breadcrumbs">Granja Oberlin <span>/</span> <b>{pageTitle(page)}</b></div>
+          <div className="breadcrumbs">Granja Moviendo Montañas <span>/</span> <b>{pageTitle(page)}</b></div>
           <div className="topbar-actions"><span className="today-label"><CalendarDays size={15} /> {new Date().toLocaleDateString("es-AR", { day: "numeric", month: "short", year: "numeric" })}</span><button className="button button-dark button-export" onClick={exportWorkbook}><ArrowDownToLine size={16} /> Exportar Excel</button></div>
         </header>
 
@@ -179,6 +181,7 @@ function App() {
                 onNew={() => setDialog({ kind: "food" })}
                 onEdit={(food) => setDialog({ kind: "food", food })}
               />}
+              {page === "ai" && <AiAssistant request={request} />}
             </>
           )}
         </div>
@@ -196,7 +199,10 @@ function App() {
 }
 
 function pageTitle(page) {
-  return page === "animals" ? "Animales" : page === "foods" ? "Alimentos" : "Tablero";
+  if (page === "animals") return "Animales";
+  if (page === "foods") return "Alimentos";
+  if (page === "ai") return "Asistente IA";
+  return "Tablero";
 }
 
 function NavItem({ active, icon, onClick, children }) {

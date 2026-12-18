@@ -45,3 +45,19 @@ class FoodUpdate(BaseModel):
     kg_per_bag: float | None = Field(default=None, ge=0)
     consumption_per_animal_day: float | None = Field(default=None, ge=0)
     untracked_animals: int | None = Field(default=None, ge=0)
+
+
+class AiStatusResponse(BaseModel):
+    configured: bool
+    provider: str = "gemini"
+    model: str
+
+
+class AiQuestionRequest(BaseModel):
+    question: str = Field(min_length=2, max_length=1000)
+
+
+class AiTextResponse(BaseModel):
+    answer: str
+    model: str
+    generated_at: str

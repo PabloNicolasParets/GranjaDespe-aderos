@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from repositories import initialize_database
-from routers import animals, dashboard, export, foods
+from routers import ai, animals, dashboard, export, foods
 
 
 @asynccontextmanager
@@ -29,3 +29,4 @@ app.include_router(dashboard.router)
 app.include_router(animals.router)
 app.include_router(foods.router)
 app.include_router(export.router)
+app.include_router(ai.router)
