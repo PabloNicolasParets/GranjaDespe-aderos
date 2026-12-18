@@ -1,5 +1,7 @@
 backend/.venv/
-backend/__pycache__/
+__pycache__/
+*.py[cod]
+.pytest_cache/
 backend/data/granja.db
 backend/data/granja.db-shm
 backend/data/granja.db-wal
