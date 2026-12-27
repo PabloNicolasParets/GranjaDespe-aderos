@@ -155,6 +155,22 @@ def initialize_database() -> None:
                 event_type TEXT NOT NULL,
                 notes TEXT NOT NULL DEFAULT ''
             );
+            CREATE TABLE IF NOT EXISTS rag_documents (
+                id INTEGER PRIMARY KEY,
+                filename TEXT NOT NULL,
+                content_type TEXT NOT NULL DEFAULT 'text/plain',
+                content_hash TEXT NOT NULL UNIQUE,
+                created_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS rag_chunks (
+                id INTEGER PRIMARY KEY,
+                document_id INTEGER NOT NULL REFERENCES rag_documents(id) ON DELETE CASCADE,
+                chunk_index INTEGER NOT NULL,
+                content TEXT NOT NULL,
+                embedding TEXT,
+                UNIQUE(document_id, chunk_index)
+            );
+            CREATE INDEX IF NOT EXISTS idx_rag_chunks_document ON rag_chunks(document_id);
             CREATE TABLE IF NOT EXISTS foods (
                 id INTEGER PRIMARY KEY,
                 name TEXT NOT NULL UNIQUE,

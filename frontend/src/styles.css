@@ -389,3 +389,12 @@ h1 { margin: 9px 0 5px; color: #25382d; font: 700 26px/1.2 "Manrope", sans-serif
   .ai-form { flex-direction: column; }
   .ai-form .button { width: 100%; }
 }
+
+
+/* RAG document library */
+.rag-documents-panel { margin-top: 16px; }
+.rag-document-list { display: flex; flex-direction: column; gap: 8px; }
+.rag-document-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border: 1px solid var(--line, #e5e7eb); border-radius: 10px; }
+.rag-document-row > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rag-document-row b { overflow-wrap: anywhere; }
+.rag-document-row span { color: var(--muted, #6b7280); font-size: 12px; }

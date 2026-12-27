@@ -45,3 +45,7 @@ SHEET_CATEGORIES = {
     "Terminacion": "Terminación",
 }
 INACTIVE_EVENTS = {"Muerto", "Muerte", "Faena", "Baja", "Abigeato", "Venta"}
+
+
+def get_gemini_embedding_model() -> str:
+    return os.environ.get("GEMINI_EMBEDDING_MODEL", "gemini-embedding-001").strip()

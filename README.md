@@ -103,3 +103,9 @@ This project demonstrates practical full-stack development, API design, data per
 ## Author
 
 **Pablo Nicolas Parets** — [GitHub Profile](https://github.com/PabloNicolasParets)
+
+## RAG knowledge assistant
+
+The AI assistant supports hybrid retrieval over current farm data (SQLite) and uploaded technical documents. Upload PDF, TXT, and Markdown files from **AI Assistant → Knowledge Library**. Documents are extracted, split into overlapping chunks, and stored in SQLite. When `GEMINI_API_KEY` is configured, the backend generates Gemini embeddings (`GEMINI_EMBEDDING_MODEL`, default `gemini-embedding-001`) and ranks chunks with cosine similarity. If embeddings are unavailable, a lexical retrieval fallback is used. Retrieved document names are returned as answer sources.
+
+Uploads are limited to 10 MB per file. Supported formats: `.pdf`, `.txt`, `.md`. Configure `GEMINI_API_KEY` in `backend/.env`; embedding calls use the same key. The assistant treats SQLite operational data as authoritative for current counts and measurements, and documents as supporting technical context.

@@ -12,6 +12,7 @@ from config import (
 from services.animals import list_animals
 from services.dashboard import get_dashboard
 from services.foods import list_foods
+from services import rag
 
 
 logger = logging.getLogger(__name__)
@@ -264,9 +265,25 @@ def generate_dashboard_insights(db: sqlite3.Connection) -> dict[str, str]:
 def answer_farm_question(db: sqlite3.Connection, question: str) -> dict[str, str]:
     context = build_farm_context(db)
     serialized = json.dumps(context, ensure_ascii=False)
+    sources = rag.retrieve(db, question, limit=5)
+    documents_context = "\n\n".join(
+        f"[Documento: {item['filename']} | relevancia: {item['score']}]\n{item['content']}"
+        for item in sources
+    ) or "No se recuperaron fragmentos documentales relevantes."
     prompt = (
         f"Pregunta del usuario: {question.strip()}\n\n"
-        "Respondé usando exclusivamente los datos JSON de la granja:\n"
-        f"{serialized}"
+        "DATOS OPERATIVOS ACTUALES (fuente de verdad para cifras y existencias):\n"
+        f"{serialized}\n\n"
+        "CONTEXTO DOCUMENTAL RECUPERADO (fuente de procedimientos y conocimiento técnico):\n"
+        f"{documents_context}\n\n"
+        "Respondé combinando ambas fuentes cuando corresponda. Priorizá SQLite para cifras actuales; "
+        "usá los documentos para explicar procedimientos. Si las fuentes no alcanzan, decilo. "
+        "No presentes recomendaciones técnicas o sanitarias como diagnóstico veterinario."
     )
-    return _run_prompt(prompt)
+    result = _run_prompt(prompt)
+    result["sources"] = [
+        {"document_id": item["document_id"], "filename": item["filename"], "score": item["score"]}
+        for item in sources
+    ]
+    result["retrieval_mode"] = "hybrid" if sources else "live_data"
+    return result

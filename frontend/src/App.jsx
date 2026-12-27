@@ -21,14 +21,14 @@ const eventTypes = [
 ];
 
 async function request(path, options = {}) {
-  const response = await fetch(path, {
-    ...options,
-    headers: { "Content-Type": "application/json", ...options.headers },
-  });
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+  const headers = { ...(!isFormData && options.body ? { "Content-Type": "application/json" } : {}), ...options.headers };
+  const response = await fetch(path, { ...options, headers });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.detail || `Error ${response.status}`);
   }
+  if (response.status === 204) return null;
   return response.json();
 }
 

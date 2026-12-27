@@ -20,6 +20,10 @@ export default function AiAssistant({ request }) {
   const [messages, setMessages] = useState([]);
   const [askBusy, setAskBusy] = useState(false);
   const [askError, setAskError] = useState("");
+  const [documents, setDocuments] = useState([]);
+  const [documentBusy, setDocumentBusy] = useState(false);
+  const [documentError, setDocumentError] = useState("");
+  const [documentNotice, setDocumentNotice] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -34,6 +38,39 @@ export default function AiAssistant({ request }) {
       active = false;
     };
   }, [request]);
+
+  async function refreshDocuments() {
+    try {
+      const data = await request("/api/ai/documents");
+      setDocuments(data.documents || []);
+    } catch (reason) {
+      setDocumentError(reason.message || "No se pudieron cargar los documentos.");
+    }
+  }
+
+  useEffect(() => { refreshDocuments(); }, [request]);
+
+  async function uploadDocument(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setDocumentBusy(true); setDocumentError(""); setDocumentNotice("");
+    try {
+      const form = new FormData(); form.append("file", file);
+      const result = await request("/api/ai/documents", { method: "POST", body: form });
+      setDocumentNotice(`${result.filename}: ${result.chunks_count} fragmentos indexados.`);
+      await refreshDocuments();
+    } catch (reason) {
+      setDocumentError(reason.message || "No se pudo indexar el documento.");
+    } finally { setDocumentBusy(false); }
+  }
+
+  async function removeDocument(id) {
+    if (!window.confirm("¿Eliminar este documento y sus fragmentos indexados?")) return;
+    setDocumentError("");
+    try { await request(`/api/ai/documents/${id}`, { method: "DELETE" }); await refreshDocuments(); }
+    catch (reason) { setDocumentError(reason.message || "No se pudo eliminar el documento."); }
+  }
 
   async function generateInsights() {
     setInsightBusy(true);
@@ -70,6 +107,7 @@ export default function AiAssistant({ request }) {
           text: data.answer,
           model: data.model,
           generatedAt: data.generated_at,
+          sources: data.sources || [],
         },
       ]);
     } catch (reason) {
@@ -177,7 +215,7 @@ export default function AiAssistant({ request }) {
         <div className="panel ai-panel">
           <div className="panel-heading">
             <div>
-              <h2>Consultas sobre la granja</h2>
+              <h2>Consultas híbridas (RAG)</h2>
               <p>Hacé preguntas puntuales sobre categorías, pesajes, eventos o stock</p>
             </div>
           </div>
@@ -212,6 +250,9 @@ export default function AiAssistant({ request }) {
                     </span>
                     <div className="ai-message-text">
                       {msg.role === "assistant" ? <MarkdownText content={msg.text} /> : msg.text}
+                      {msg.role === "assistant" && msg.sources?.length > 0 && (
+                        <div className="ai-meta">Fuentes RAG: {msg.sources.map((source) => source.filename).filter((name, i, all) => all.indexOf(name) === i).join(", ")}</div>
+                      )}
                     </div>
                   </div>
                 ))
@@ -249,6 +290,27 @@ export default function AiAssistant({ request }) {
               </button>
             </form>
           </div>
+        </div>
+      </section>
+
+      <section className="panel ai-panel rag-documents-panel">
+        <div className="panel-heading">
+          <div><h2>Biblioteca de conocimiento</h2><p>Documentos que el asistente puede recuperar al responder (PDF, TXT y Markdown · máximo 10 MB).</p></div>
+          <label className="button button-green" style={{ cursor: documentBusy ? "wait" : "pointer" }}>
+            {documentBusy ? "Indexando…" : "＋ Agregar documento"}
+            <input type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" onChange={uploadDocument} disabled={documentBusy} hidden />
+          </label>
+        </div>
+        <div className="ai-panel-body">
+          {documentError && <div className="form-error ai-inline-error"><AlertCircle size={16}/><span>{documentError}</span></div>}
+          {documentNotice && <div className="method-note"><span>{documentNotice}</span></div>}
+          {documents.length === 0 ? <div className="ai-empty-state"><b>No hay documentos indexados</b><span>Agregá protocolos, manuales de manejo, nutrición y material técnico para habilitar consultas documentales.</span></div> : (
+            <div className="rag-document-list">{documents.map((doc) => <div className="rag-document-row" key={doc.id}>
+              <div><b>{doc.filename}</b><span>{doc.chunks_count} fragmentos · {new Date(doc.created_at).toLocaleDateString("es-AR")}</span></div>
+              <button className="button button-quiet" onClick={() => removeDocument(doc.id)} aria-label={`Eliminar ${doc.filename}`}>Eliminar</button>
+            </div>)}</div>
+          )}
+          <small className="ai-meta">Los archivos se procesan en el backend. Si Gemini Embedding no está disponible, se utiliza búsqueda léxica de respaldo.</small>
         </div>
       </section>
 

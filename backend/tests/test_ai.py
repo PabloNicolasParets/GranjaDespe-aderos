@@ -169,3 +169,68 @@ def test_ai_does_not_fallback_on_non_503_error(client, monkeypatch):
     )
     assert response.status_code == 502
     assert attempts == ["gemini-3.8-flash"]
+
+
+def test_rag_document_upload_retrieval_and_delete(client, monkeypatch):
+    from services import rag
+
+    monkeypatch.setattr(rag, "_embed", lambda _text: None)
+    content = (
+        "PROTOCOLO DE BIOSEGURIDAD PORCINA\n\n"
+        "El ingreso de visitantes requiere registro obligatorio, lavado de manos y cambio de calzado. "
+        "Los vehículos deben desinfectarse antes de ingresar al establecimiento."
+    ).encode("utf-8")
+    response = client.post(
+        "/api/ai/documents",
+        files={"file": ("bioseguridad.txt", content, "text/plain")},
+    )
+    assert response.status_code == 201, response.text
+    document = response.json()
+    assert document["chunks_count"] >= 1
+
+    listed = client.get("/api/ai/documents")
+    assert listed.status_code == 200
+    assert listed.json()["documents"][0]["filename"] == "bioseguridad.txt"
+
+    from repositories import database
+    with database() as db:
+        matches = rag.retrieve(db, "¿Qué se exige a los visitantes para ingresar?", limit=3)
+    assert matches
+    assert "lavado de manos" in matches[0]["content"]
+
+    deleted = client.delete(f"/api/ai/documents/{document['id']}")
+    assert deleted.status_code == 204
+    assert client.get("/api/ai/documents").json()["documents"] == []
+
+
+def test_rag_rejects_unsupported_file_and_duplicate(client, monkeypatch):
+    from services import rag
+    monkeypatch.setattr(rag, "_embed", lambda _text: None)
+    unsupported = client.post("/api/ai/documents", files={"file": ("manual.docx", b"x" * 100, "application/octet-stream")})
+    assert unsupported.status_code == 400
+    payload = b"Este es un documento de prueba con contenido suficiente para indexar correctamente."
+    first = client.post("/api/ai/documents", files={"file": ("manual.txt", payload, "text/plain")})
+    second = client.post("/api/ai/documents", files={"file": ("manual.txt", payload, "text/plain")})
+    assert first.status_code == 201
+    assert second.status_code == 400
+
+
+def test_ai_answer_includes_retrieved_document_sources(client, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    captured = {}
+
+    def fake_retrieve(_db, _question, limit=5):
+        return [{"document_id": 7, "filename": "manejo.md", "content": "Protocolo de manejo", "score": 0.91}]
+
+    def fake_generate(prompt: str, model: str, api_key: str) -> str:
+        captured["prompt"] = prompt
+        return "Según el protocolo de manejo…"
+
+    monkeypatch.setattr(ai.rag, "retrieve", fake_retrieve)
+    monkeypatch.setattr(ai, "_generate_with_gemini", fake_generate)
+    response = client.post("/api/ai/ask", json={"question": "¿Qué indica el protocolo?"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["retrieval_mode"] == "hybrid"
+    assert body["sources"][0]["filename"] == "manejo.md"
+    assert "Protocolo de manejo" in captured["prompt"]
