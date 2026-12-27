@@ -1,6 +1,6 @@
-# Granja Oberlin — AI-Powered Farm Management System
+# Granja Moviendo Montañas — AI-Powered Farm Management System
 
-Granja Oberlin is a local-first farm and livestock management application built for the day-to-day operation of a pig farm. It combines a **Python/FastAPI backend**, a **React interface**, **SQLite persistence**, Excel data exchange, and a **Gemini-powered AI assistant with hybrid Retrieval-Augmented Generation (RAG)**.
+Granja Moviendo Montañas is a local-first farm and livestock management application built for the day-to-day operation of a pig farm. It combines a **Python/FastAPI backend**, a **React interface**, **SQLite persistence**, Excel data exchange, and a **Gemini-powered AI assistant with hybrid Retrieval-Augmented Generation (RAG)**.
 
 The AI assistant can answer questions using two complementary knowledge sources: current operational records stored in the farm database and technical information indexed from documents uploaded by the user. This makes the project a practical example of full-stack development and applied AI engineering.
 
