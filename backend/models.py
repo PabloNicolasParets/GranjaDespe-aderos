@@ -63,6 +63,7 @@ class AiTextResponse(BaseModel):
     generated_at: str
     sources: list[dict] = Field(default_factory=list)
     retrieval_mode: str = "live_data"
+    tools_used: list[dict] = Field(default_factory=list)
 
 
 class RagDocumentResponse(BaseModel):
@@ -72,6 +73,6 @@ class RagDocumentResponse(BaseModel):
     created_at: str
     chunks_count: int = 0
 
+
 class RagDocumentListResponse(BaseModel):
     documents: list[RagDocumentResponse]
-

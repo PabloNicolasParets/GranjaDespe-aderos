@@ -108,6 +108,7 @@ export default function AiAssistant({ request }) {
           model: data.model,
           generatedAt: data.generated_at,
           sources: data.sources || [],
+          tools_used: data.tools_used || [],
         },
       ]);
     } catch (reason) {
@@ -252,6 +253,11 @@ export default function AiAssistant({ request }) {
                       {msg.role === "assistant" ? <MarkdownText content={msg.text} /> : msg.text}
                       {msg.role === "assistant" && msg.sources?.length > 0 && (
                         <div className="ai-meta">Fuentes RAG: {msg.sources.map((source) => source.filename).filter((name, i, all) => all.indexOf(name) === i).join(", ")}</div>
+                      )}
+                      {msg.role === "assistant" && msg.tools_used?.length > 0 && (
+                        <div className="ai-meta">
+                          Herramientas consultadas: {msg.tools_used.map((tool) => tool.name).join(", ")}
+                        </div>
                       )}
                     </div>
                   </div>

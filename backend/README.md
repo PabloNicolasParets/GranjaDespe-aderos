@@ -37,3 +37,22 @@ Las pruebas usan una base SQLite temporal y no modifican los datos locales.
 - `POST /api/ai/ask`: hybrid retrieval over live farm context and indexed document chunks; response includes `sources` and `retrieval_mode`.
 
 Embeddings are generated with Gemini using `GEMINI_EMBEDDING_MODEL` (default `gemini-embedding-001`). Without an available embedding response, retrieval falls back to keyword overlap. Chunks and vectors are stored in the existing SQLite database.
+
+## AI Farm Copilot (Agentic RAG)
+
+The `POST /api/ai/ask` endpoint now uses a two-stage, read-only agent flow:
+
+1. The configured Gemini model selects up to five tools from a fixed allowlist.
+2. The backend validates tool names and arguments, executes only approved read operations, and sends their results together with current farm context and retrieved RAG passages to the model for the final answer.
+
+Available read-only tools:
+
+- `get_farm_overview`: current herd, weight, GDP and feed alerts.
+- `get_animal_details`: individual animal details (requires `identifier`).
+- `get_weight_history`: an animal's weight history and calculated GDP (requires `identifier`).
+- `get_food_inventory`: current feed inventory.
+- `get_food_autonomy`: stock, daily consumption and estimated autonomy.
+- `get_production_events`: recent production events (optional `limit`, 1–100).
+- `calculate_category_gdp`: weight and GDP comparison by category.
+
+The API response includes `tools_used` alongside `sources` and `retrieval_mode`. Tool execution is read-only: the Copilot cannot create, update or delete farm records. Unknown tools and missing required arguments are rejected. The model provider remains configurable through the existing Gemini environment variables; API credentials stay on the backend.
