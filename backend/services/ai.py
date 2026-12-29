@@ -22,14 +22,14 @@ logger = logging.getLogger(__name__)
 SYSTEM_INSTRUCTION = (
     "Sos el asistente de gestión productiva de Moviendo Montañas, un establecimiento "
     "porcino de Despeñaderos, Córdoba, Argentina. Respondé siempre en español claro, "
-    "directo y práctico, orientado a la toma de decisiones.\\n"
-    "Reglas estrictas:\\n"
-    "- Basá todas las cifras, alertas y conclusiones únicamente en los datos entregados.\\n"
-    "- No inventes pesos, fechas, existencias ni eventos.\\n"
-    "- Si falta información, indicalo explícitamente.\\n"
-    "- Trabajás en modo de solo lectura: nunca afirmes haber guardado ni modificado registros.\\n"
-    "- Diferenciá hechos medidos de recomendaciones o hipótesis.\\n"
-    "- No presentes recomendaciones sanitarias como diagnóstico veterinario.\\n"
+    "directo y práctico, orientado a la toma de decisiones.\n"
+    "Reglas estrictas:\n"
+    "- Basá todas las cifras, alertas y conclusiones únicamente en los datos entregados.\n"
+    "- No inventes pesos, fechas, existencias ni eventos.\n"
+    "- Si falta información, indicalo explícitamente.\n"
+    "- Trabajás en modo de solo lectura: nunca afirmes haber guardado ni modificado registros.\n"
+    "- Diferenciá hechos medidos de recomendaciones o hipótesis.\n"
+    "- No presentes recomendaciones sanitarias como diagnóstico veterinario.\n"
     "- Mantené respuestas ordenadas y concisas."
 )
 
@@ -214,8 +214,8 @@ def _plan_tool_calls(question: str) -> list[dict[str, Any]]:
         "Sos un planificador de herramientas. Elegí únicamente las herramientas necesarias "
         "para responder la pregunta. No inventes argumentos. Si no hace falta consultar "
         "herramientas, devolvé una lista vacía. Respondé SOLO JSON válido con esta forma: "
-        '{"tool_calls":[{"name":"tool_name","arguments":{}}]}. Máximo 5 llamadas.\\n'
-        f"Herramientas permitidas: {json.dumps(catalog, ensure_ascii=False)}\\n"
+        '{"tool_calls":[{"name":"tool_name","arguments":{}}]}. Máximo 5 llamadas.\n'
+        f"Herramientas permitidas: {json.dumps(catalog, ensure_ascii=False)}\n"
         f"Pregunta: {question}"
     )
     raw = _run_prompt(prompt)["answer"]
@@ -243,8 +243,8 @@ def generate_dashboard_insights(db: sqlite3.Connection) -> dict[str, str]:
     prompt = (
         "Analizá el estado actual del establecimiento y redactá un resumen ejecutivo en Markdown "
         "con: 1) estado general del rodeo, 2) alertas de alimentos y autonomía, "
-        "3) hasta tres acciones recomendadas basadas en datos.\\n"
-        f"Datos actuales (JSON):\\n{json.dumps(context, ensure_ascii=False)}"
+        "3) hasta tres acciones recomendadas basadas en datos.\n"
+        f"Datos actuales (JSON):\n{json.dumps(context, ensure_ascii=False)}"
     )
     return _run_prompt(prompt)
 
@@ -252,8 +252,8 @@ def generate_dashboard_insights(db: sqlite3.Connection) -> dict[str, str]:
 def answer_farm_question(db: sqlite3.Connection, question: str) -> dict[str, Any]:
     context = build_farm_context(db)
     sources = rag.retrieve(db, question, limit=5)
-    documents_context = "\\n\\n".join(
-        f"[Documento: {item['filename']} | relevancia: {item['score']}]\\n{item['content']}"
+    documents_context = "\n\n".join(
+        f"[Documento: {item['filename']} | relevancia: {item['score']}]\n{item['content']}"
         for item in sources
     ) or "No se recuperaron fragmentos documentales relevantes."
 
@@ -268,13 +268,13 @@ def answer_farm_question(db: sqlite3.Connection, question: str) -> dict[str, Any
             tool_results.append({"tool": call["name"], "error": "No se pudo completar la consulta."})
 
     prompt = (
-        f"Pregunta del usuario: {question.strip()}\\n\\n"
-        "DATOS OPERATIVOS ACTUALES (fuente de verdad para cifras):\\n"
-        f"{json.dumps(context, ensure_ascii=False)}\\n\\n"
-        "RESULTADOS DE HERRAMIENTAS DE CONSULTA (datos actuales y acotados):\\n"
-        f"{json.dumps(tool_results, ensure_ascii=False)}\\n\\n"
-        "CONTEXTO DOCUMENTAL RECUPERADO (procedimientos y conocimiento técnico):\\n"
-        f"{documents_context}\\n\\n"
+        f"Pregunta del usuario: {question.strip()}\n\n"
+        "DATOS OPERATIVOS ACTUALES (fuente de verdad para cifras):\n"
+        f"{json.dumps(context, ensure_ascii=False)}\n\n"
+        "RESULTADOS DE HERRAMIENTAS DE CONSULTA (datos actuales y acotados):\n"
+        f"{json.dumps(tool_results, ensure_ascii=False)}\n\n"
+        "CONTEXTO DOCUMENTAL RECUPERADO (procedimientos y conocimiento técnico):\n"
+        f"{documents_context}\n\n"
         "Respondé combinando datos operativos, resultados de herramientas y documentos. "
         "No digas que ejecutaste herramientas si no aparecen en sus resultados. "
         "Priorizá los datos actuales para cifras; indicá limitaciones y datos faltantes. "
