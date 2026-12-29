@@ -28,7 +28,11 @@ The AI assistant can answer questions using two complementary knowledge sources:
 - **Source attribution:** Include the retrieved document names and relevance scores in the assistant response metadata; the UI displays the source documents.
 - **Knowledge-base management:** List indexed documents, see their chunk counts, upload new documents, and delete documents with their indexed chunks.
 - **Duplicate protection:** Reject a document when its content hash has already been indexed.
-- **Read-only AI workflow:** The assistant is instructed to use the farm data as the source of truth for current figures and not to claim that it has changed farm records.
+- **Agentic AI Farm Copilot:** Uses a two-stage workflow: Gemini first plans which read-only farm tools are relevant to the question, then generates an answer using the returned results and retrieved document context.
+- **Seven operational tools:** Query farm overview, animal details, weight history, feed inventory, feed autonomy, production events, and category daily weight gain (GDP).
+- **Controlled tool execution:** Tool calls are checked against an allowlist, limited to five per question, and restricted to read-only operations. The assistant cannot create, update, or delete farm records.
+- **Tool transparency:** The API returns the tools used for an answer, and the interface displays them.
+- **Read-only AI workflow:** The assistant uses farm data as the source of truth for current figures and does not claim that it has changed farm records.
 - **Model fallback:** Configure a primary Gemini generation model and a fallback model for temporary model unavailability.
 
 **Retrieval responsibilities:** SQLite operational data is the source of truth for current quantities, weights, and stock. Retrieved documents provide supporting technical and procedural context. The assistant is instructed to disclose when the available sources are insufficient and not to present technical or health-related suggestions as a veterinary diagnosis.
@@ -52,13 +56,16 @@ The AI assistant can answer questions using two complementary knowledge sources:
 React frontend
   ├── Farm dashboard and management screens
   └── AI assistant
-        ├── Chat and retrieved-source display
+        ├── Chat, retrieved-source and tool-use display
         └── Knowledge library (upload / list / delete)
                  |
                  v
 FastAPI backend
   ├── Farm operation API
   ├── AI endpoints
+  ├── AI tool planner and read-only tool executor
+  │     └── Allowlisted farm queries (overview, animals, weights,
+  │         feed, autonomy, events, category GDP)
   └── RAG service
         ├── Document text extraction
         ├── Chunking and overlap
@@ -87,7 +94,8 @@ backend/
   repositories.py         # SQLite connection and schema
   routers/                # API route modules
   services/
-    ai.py                 # Farm context and Gemini responses
+    ai.py                 # Agentic planning, tool execution and Gemini responses
+    ai_tools.py           # Allowlisted read-only farm tools
     rag.py                # Extraction, chunking, indexing, retrieval
     ...                   # Farm operation services
   tests/                  # Backend automated tests
@@ -185,7 +193,7 @@ The AI routes are grouped under `/api/ai`:
 |---|---|---|
 | `GET` | `/api/ai/status` | Check whether Gemini is configured and report the selected model |
 | `POST` | `/api/ai/insights` | Generate dashboard insights from current farm data |
-| `POST` | `/api/ai/ask` | Ask a question using current operational context and retrieved document chunks |
+| `POST` | `/api/ai/ask` | Ask a question using planned read-only farm tools, current operational context, and retrieved document chunks; response includes `tools_used`, `sources`, and `retrieval_mode` |
 | `GET` | `/api/ai/documents` | List indexed documents and their chunk counts |
 | `POST` | `/api/ai/documents` | Upload and index a PDF, TXT, or Markdown document (`multipart/form-data`, field `file`) |
 | `DELETE` | `/api/ai/documents/{document_id}` | Delete a document and its indexed chunks |
@@ -242,6 +250,7 @@ This project demonstrates:
 - Excel import/export for an existing operational workflow.
 - Applied RAG: document ingestion, text chunking, embeddings, semantic retrieval, lexical fallback, and source-aware LLM responses.
 - Integration of structured operational data with unstructured technical knowledge.
+- Agentic RAG workflow with LLM-based tool planning, allowlisted read-only execution, and transparent tool-use metadata.
 - Automated backend testing and maintainable separation of routers, services, and repositories.
 
 ## Author
