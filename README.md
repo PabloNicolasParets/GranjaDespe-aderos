@@ -19,6 +19,9 @@ The AI assistant can answer questions using two complementary knowledge sources:
 ### AI assistant and hybrid RAG
 
 - **Natural-language farm assistant:** Ask questions in Spanish about the farm and its current operation.
+- **AI Farm Copilot (Agentic RAG):** A two-stage agent flow plans and executes up to five approved read-only tools before generating the answer.
+- **Tool-assisted farm analysis:** Query herd overview, individual animals, weight history, feed inventory, feed autonomy, production events, and category GDP through a fixed backend allowlist.
+- **Transparent tool usage:** The API returns `tools_used`, and the interface shows which farm tools were consulted.
 - **Live operational context:** Retrieve current dashboard, animal, weight, event, and feed information from SQLite when preparing an answer.
 - **Document knowledge base:** Upload technical and operational documents through the React interface.
 - **Supported document formats:** PDF, TXT, and Markdown (`.md`), with a maximum upload size of 10 MB per file.
@@ -28,7 +31,7 @@ The AI assistant can answer questions using two complementary knowledge sources:
 - **Source attribution:** Include the retrieved document names and relevance scores in the assistant response metadata; the UI displays the source documents.
 - **Knowledge-base management:** List indexed documents, see their chunk counts, upload new documents, and delete documents with their indexed chunks.
 - **Duplicate protection:** Reject a document when its content hash has already been indexed.
-- **Read-only AI workflow:** The assistant is instructed to use the farm data as the source of truth for current figures and not to claim that it has changed farm records.
+- **Read-only AI workflow:** Tool calls are validated against a fixed allowlist and execute read operations only; the Copilot cannot create, update, or delete farm records.
 - **Model fallback:** Configure a primary Gemini generation model and a fallback model for temporary model unavailability.
 
 **Retrieval responsibilities:** SQLite operational data is the source of truth for current quantities, weights, and stock. Retrieved documents provide supporting technical and procedural context. The assistant is instructed to disclose when the available sources are insufficient and not to present technical or health-related suggestions as a veterinary diagnosis.
@@ -52,13 +55,14 @@ The AI assistant can answer questions using two complementary knowledge sources:
 React frontend
   ├── Farm dashboard and management screens
   └── AI assistant
-        ├── Chat and retrieved-source display
+        ├── Chat, retrieved-source display, and tools-used panel
         └── Knowledge library (upload / list / delete)
                  |
                  v
 FastAPI backend
   ├── Farm operation API
   ├── AI endpoints
+  ├── AI Farm Copilot tool layer (read-only allowlist)
   └── RAG service
         ├── Document text extraction
         ├── Chunking and overlap
@@ -177,6 +181,22 @@ Environment variables are read from `backend/.env`.
 
 If the Gemini key is not configured, document retrieval can use the lexical fallback, but the AI assistant cannot generate Gemini answers. If embedding requests fail or no usable semantic matches are found, retrieval falls back to keyword matching.
 
+## AI Farm Copilot tools
+
+For `POST /api/ai/ask`, the assistant first plans tool calls with the configured Gemini model. The backend validates the proposed calls and executes only tools in this allowlist, then combines their results with live farm context and retrieved document passages to produce the final answer.
+
+| Tool | Purpose | Required arguments |
+|---|---|---|
+| `get_farm_overview` | Current herd, weight, GDP, and feed alerts | None |
+| `get_animal_details` | Details for an individual animal | `identifier` |
+| `get_weight_history` | Animal weighing history and calculated GDP | `identifier` |
+| `get_food_inventory` | Current feed inventory | None |
+| `get_food_autonomy` | Stock, daily consumption, and estimated autonomy | None |
+| `get_production_events` | Recent production events | Optional `limit` (1–100) |
+| `calculate_category_gdp` | Weight and GDP comparison by category | None |
+
+Tool execution is strictly read-only. Unknown tools and missing required arguments are rejected. The response includes `tools_used`, `sources`, and `retrieval_mode`; the frontend displays the tools and document sources used to prepare the answer. If tool planning returns no valid calls, the assistant can still answer using the available live context and RAG retrieval.
+
 ## API overview
 
 The AI routes are grouped under `/api/ai`:
@@ -185,7 +205,7 @@ The AI routes are grouped under `/api/ai`:
 |---|---|---|
 | `GET` | `/api/ai/status` | Check whether Gemini is configured and report the selected model |
 | `POST` | `/api/ai/insights` | Generate dashboard insights from current farm data |
-| `POST` | `/api/ai/ask` | Ask a question using current operational context and retrieved document chunks |
+| `POST` | `/api/ai/ask` | Ask a question using current operational context, read-only Copilot tools, and retrieved document chunks; returns `tools_used`, `sources`, and `retrieval_mode` |
 | `GET` | `/api/ai/documents` | List indexed documents and their chunk counts |
 | `POST` | `/api/ai/documents` | Upload and index a PDF, TXT, or Markdown document (`multipart/form-data`, field `file`) |
 | `DELETE` | `/api/ai/documents/{document_id}` | Delete a document and its indexed chunks |
